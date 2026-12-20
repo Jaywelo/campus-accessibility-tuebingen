@@ -7,7 +7,7 @@ GIS-Portfolioprojekt von **James K. Awelia**: Geo-Ingenieur · GIS-Analyst
 ![3D-Flug über den Campus mit Wegesteigung](docs/images/preview.gif)
 
 **[▶ Interaktive Webkarte öffnen](https://jaywelo.github.io/campus-accessibility-tuebingen/)** (Deutsch / Englisch) ·
-**[🎬 Videos](https://github.com/Jaywelo/campus-accessibility-tuebingen/releases)** (60 s, Deutsch und Englisch, 16:9 und 9:16)
+**[🎬 Videos](https://github.com/Jaywelo/campus-accessibility-tuebingen/releases)** (60 s, Deutsch und Englisch, 16:9)
 
 ---
 
@@ -35,7 +35,7 @@ Ergebnisse im Überblick:
 - **Interaktive Webkarte** (Leaflet, Deutsch/Englisch): Wegesteigung, Barrierefreiheit der Eingänge, Notfallpunkte, Gebäudenutzung
 - **Zwei Druckkarten A3** ([PDF](maps/)): Gebäudenutzung · Barrierefreiheit & Notfall
 - **3D-Campusmodell:** LoD2-Gebäude auf dem Geländemodell DGM1, Wegesteigung auf das Gelände projiziert
-- **Video:** 60 s, auf Deutsch und Englisch, im Quer- und Hochformat
+- **Video:** 60 s, auf Deutsch und Englisch
 
 | Karte Barrierefreiheit & Notfall (A3) | 3D-Modell mit Gebäudenamen |
 |---|---|
