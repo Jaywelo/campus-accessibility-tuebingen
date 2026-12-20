@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="de" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google" content="notranslate">
+<title>Campus Morgenstelle–Schnarrenberg · Webkarte</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+  html, body { height: 100%; margin: 0; }
+  body { font-family: "Helvetica Neue", Arial, sans-serif; color: #222; }
+  #map { position: absolute; inset: 0; background: #f2f2f2; }
+
+  /* Grey basemap: the same OSM tiles, desaturated with CSS */
+  .kacheln-grau { filter: grayscale(1) brightness(1.06) contrast(0.92); }
+
+  .panel {
+    background: rgba(255,255,255,0.95);
+    border-radius: 6px;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.25);
+    padding: 10px 12px;
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  .titel h1 { font-size: 17px; margin: 0 0 2px; }
+  .titel .unterzeile { color: #555; font-size: 12px; }
+  .titel details { margin-top: 6px; max-width: 290px; }
+  .titel summary { cursor: pointer; color: #1F4E79; font-weight: bold; font-size: 12px; }
+  .titel details p { margin: 6px 0 0; font-size: 12px; }
+
+  /* Top-right corner (language, layers) always above the legend in the bottom-right corner */
+  .leaflet-top.leaflet-right { z-index: 1001; }
+  .leaflet-control-layers-expanded { max-height: calc(100vh - 120px); overflow-y: auto; }
+
+  .sprache { padding: 4px; display: flex; gap: 2px; }
+  .sprache button {
+    border: 0; background: transparent; padding: 4px 9px; border-radius: 4px;
+    font: bold 12px "Helvetica Neue", Arial, sans-serif; color: #555; cursor: pointer;
+  }
+  .sprache button.aktiv { background: #1F4E79; color: #fff; }
+
+  /* Never taller than the space below the language switch and layer icon */
+  .legende { max-height: calc(100vh - 150px); overflow-y: auto; min-width: 190px; box-sizing: border-box; }
+  .legende summary { cursor: pointer; font-weight: bold; font-size: 14px; }
+  .legende h4 { margin: 8px 0 3px; font-size: 12px; }
+  .legende .zeile { display: flex; align-items: center; gap: 8px; margin: 2px 0 2px 6px; font-size: 12px; }
+  .legende .sym-box { width: 18px; height: 12px; border: 1px solid #555; flex: none; }
+  .legende .sym-linie { width: 22px; height: 0; border-top-width: 4px; border-top-style: solid; flex: none; }
+  .legende .sym-kreis { width: 10px; height: 10px; border-radius: 50%; border: 3px solid; background: #1F4E79; flex: none; }
+  .legende .sym-punkt { width: 6px; height: 6px; border-radius: 50%; background: #9E9E9E; margin: 0 6px; flex: none; }
+
+  /* Point symbols */
+  .sym { display: flex; align-items: center; justify-content: center; font-weight: bold; box-sizing: border-box; }
+  .sym-notaufnahme { width: 22px; height: 22px; border-radius: 50%; background: #D7263D; color: #fff; font-size: 18px; border: 2px solid #fff; }
+  .sym-aed { width: 18px; height: 18px; border-radius: 50%; background: #00A651; color: #fff; font-size: 11px; border: 2px solid #fff; }
+  .sym-liegend { width: 0; height: 0; border-left: 9px solid transparent; border-right: 9px solid transparent; border-bottom: 16px solid #8B0000; }
+  .sym-schranke { width: 8px; height: 8px; background: #424242; border: 1px solid #fff; }
+  .sym-bus { width: 20px; height: 20px; border-radius: 50%; background: #FFD500; color: #00843D; border: 2px solid #00843D; font-size: 12px; }
+  .legende .sym { margin: 0 2px; flex: none; }
+
+  /* Popups */
+  .leaflet-popup-content { font-size: 12.5px; margin: 10px 12px; }
+  .popup h3 { font-size: 14px; margin: 0 0 6px; }
+  .popup table { border-collapse: collapse; }
+  .popup td { padding: 2px 8px 2px 0; vertical-align: top; }
+  .popup td:first-child { color: #666; white-space: nowrap; }
+
+  #fehler { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 1000; max-width: 420px; display: none; }
+
+  @media (max-width: 700px) {
+    .titel h1 { font-size: 14px; }
+    .titel details { max-width: 200px; }
+    .legende { max-height: 45vh; min-width: 0; }
+  }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="fehler" class="panel"></div>
+
+<script>
+// =====================================================================
+// 1. Language: ?lang=en in the URL > saved choice > German
+// =====================================================================
+function gespeicherteSprache() {
+  try { return localStorage.getItem("campuskarte_sprache"); } catch (e) { return null; }
+}
+let SPRACHE = new URLSearchParams(location.search).get("lang") || gespeicherteSprache() || "de";
+if (!["de", "en"].includes(SPRACHE)) SPRACHE = "de";
+
+// Interface texts
+const T = {
+  de: {
+    seitentitel: "Campus Morgenstelle–Schnarrenberg · Webkarte",
+    unterzeile1: "Universität und Universitätsklinikum Tübingen",
+    unterzeile2: "Gebäudenutzung · Barrierefreiheit · Notfall",
+    ueber: "Über diese Karte",
+    ueberText: `
+      <p><b>Wegesteigung:</b> Wege in 10-m-Abschnitte geteilt, Steigung aus dem Geländemodell DGM1 (LGL) berechnet.
+      Nur befestigte Wege bewertet.</p>
+      <p><b>Eingänge:</b> 35 Haupt- und Notfalleingänge mit Straßenbildern und eigener Ortskenntnis geprüft.
+      OSM-Angaben zu 96 % korrekt, aber oft unvollständig (v. a. Barrierefreiheit) – ergänzt.
+      20 von 31 Haupteingängen sind stufenlos.</p>
+      <p><b>Lagekonsistenz:</b> 97 % der Eingänge liegen ≤ 3 m vom ALKIS-Gebäude entfernt.</p>
+      <p style="color:#555">Bearbeitung: James Awelia, Dezember 2026 · ETRS89/UTM 32N, für das Web in WGS 84.</p>`,
+    legende: "Legende",
+    hWege: "Wegesteigung", hEingang: "Haupteingänge (Ring = Zugang)", hNotfall: "Notfall",
+    hNutzung: "Gebäudenutzung", hSonstiges: "Sonstiges",
+    sonstigeEingaenge: "sonstige Eingänge", bushaltestelle: "Bushaltestelle", parkplatz: "Parkplatz",
+    untersuchungsgebiet: "Untersuchungsgebiet",
+    hgGrau: "OpenStreetMap (grau)", hgFarbe: "OpenStreetMap (farbig)",
+    ebene_study_area: "Untersuchungsgebiet", ebene_buildings: "Gebäudenutzung", ebene_paths_campus: "Wegesteigung",
+    ebene_entrances: "Eingänge", ebene_emergency_points: "Notfall", ebene_emergency_areas: "Notfallbereiche",
+    ebene_bus_stops: "Bushaltestellen", ebene_parking: "Parkplätze", ebene_green_areas: "Grünflächen",
+    // popup labels
+    name: "Name", art: "Art", stellplaetze: "Stellplätze", barrierefrei: "davon barrierefrei", zugang: "Zugang",
+    gebuehr: "Gebühr", fachgebiet: "Fachgebiet", betreiber: "Betreiber", nutzung: "Gebäudenutzung",
+    funktion: "Funktion (ALKIS)", geschosse: "Geschosse", lage: "Lage", wegtyp: "Wegtyp", steigung: "Steigung",
+    belag: "Belag", beleuchtet: "Beleuchtet", eingangstyp: "Eingangstyp", rollstuhl: "Rollstuhlgerecht",
+    bezeichnung: "Bezeichnung", ebene: "Ebene", tuer: "Tür", quelle: "Quelle", stand: "Stand",
+    verlaesslichkeit: "Verlässlichkeit", bemerkung: "Bemerkung", beschreibung: "Beschreibung", standort: "Standort",
+    oeffnungszeiten: "Öffnungszeiten", linien: "Linien", unterstand: "Unterstand", sitzbank: "Sitzbank",
+    // fallback titles
+    gebaeude: "Gebäude", weg: "Weg", eingang: "Eingang", notfall: "Notfall", notfallbereich: "Notfallbereich",
+    fehler: "Die Kartendaten konnten nicht geladen werden. Wenn Sie die Datei direkt vom Computer öffnen, blockiert " +
+      "der Browser das Laden. Bitte über einen lokalen Server öffnen (z. B. VS Code „Live Server“ oder " +
+      "<code>python3 -m http.server</code>).",
+    osmAttr: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende (ODbL)',
+    lglAttr: 'Gebäude: &copy; <a href="https://www.lgl-bw.de">LGL</a>, dl-de/by-2-0 (ALKIS)',
+    vergroessern: "Vergrößern", verkleinern: "Verkleinern"
+  },
+  en: {
+    seitentitel: "Campus Morgenstelle–Schnarrenberg · Web map",
+    unterzeile1: "University of Tübingen and University Hospital Tübingen",
+    unterzeile2: "Building use · Accessibility · Emergency",
+    ueber: "About this map",
+    ueberText: `
+      <p><b>Path gradient:</b> paths split into 10 m segments; gradient calculated from the 1 m digital terrain
+      model DGM1 (LGL). Only paved paths assessed.</p>
+      <p><b>Entrances:</b> 35 main and emergency entrances checked against street-level imagery and own local
+      knowledge. OSM data was 96 % correct but often incomplete (mainly accessibility) – gaps were filled.
+      20 of 31 main entrances are step-free.</p>
+      <p><b>Positional consistency:</b> 97 % of entrances lie within 3 m of an ALKIS building footprint.</p>
+      <p style="color:#555">Author: James Awelia, December 2026 · ETRS89/UTM 32N, WGS 84 for the web.</p>`,
+    legende: "Legend",
+    hWege: "Path gradient", hEingang: "Main entrances (ring = access)", hNotfall: "Emergency",
+    hNutzung: "Building use", hSonstiges: "Other",
+    sonstigeEingaenge: "other entrances", bushaltestelle: "Bus stop", parkplatz: "Car park",
+    untersuchungsgebiet: "Study area",
+    hgGrau: "OpenStreetMap (grey)", hgFarbe: "OpenStreetMap (colour)",
+    ebene_study_area: "Study area", ebene_buildings: "Building use", ebene_paths_campus: "Path gradient",
+    ebene_entrances: "Entrances", ebene_emergency_points: "Emergency", ebene_emergency_areas: "Emergency areas",
+    ebene_bus_stops: "Bus stops", ebene_parking: "Car parks", ebene_green_areas: "Green areas",
+    name: "Name", art: "Type", stellplaetze: "Spaces", barrierefrei: "of which accessible", zugang: "Access",
+    gebuehr: "Fee", fachgebiet: "Speciality", betreiber: "Operator", nutzung: "Building use",
+    funktion: "Function (ALKIS)", geschosse: "Storeys", lage: "Location", wegtyp: "Path type", steigung: "Gradient",
+    belag: "Surface", beleuchtet: "Lit", eingangstyp: "Entrance type", rollstuhl: "Wheelchair access",
+    bezeichnung: "Reference", ebene: "Level", tuer: "Door", quelle: "Source", stand: "Date",
+    verlaesslichkeit: "Confidence", bemerkung: "Note", beschreibung: "Description", standort: "Location",
+    oeffnungszeiten: "Opening hours", linien: "Bus lines", unterstand: "Shelter", sitzbank: "Bench",
+    gebaeude: "Building", weg: "Path", eingang: "Entrance", notfall: "Emergency", notfallbereich: "Emergency area",
+    fehler: "The map data could not be loaded. If you open the file directly from your computer, the browser " +
+      "blocks loading. Please open it via a local server (e.g. VS Code “Live Server” or " +
+      "<code>python3 -m http.server</code>).",
+    osmAttr: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors (ODbL)',
+    lglAttr: 'Buildings: &copy; <a href="https://www.lgl-bw.de">LGL</a>, dl-de/by-2-0 (ALKIS)',
+    vergroessern: "Zoom in", verkleinern: "Zoom out"
+  }
+};
+const t = (k) => (T[SPRACHE][k] !== undefined ? T[SPRACHE][k] : k);
+
+// Translations of attribute values (keys = values as stored in the data)
+const V = {
+  de: {
+    nutzung: {}, // data values are already German
+    gruen: {}, notfall: {},
+    wegklasse: { k1: "0–3 % (flach)", k2: "3–6 % (mäßig)", k3: "6–10 % (steil)", k4: "> 10 % (sehr steil)",
+                 treppe: "Treppe", na: "keine Angabe (Brücke/Tunnel)" },
+    wegkurz: { k1: "flach", k2: "mäßig", k3: "steil", k4: "sehr steil" },
+    ring: { yes: "stufenlos", limited: "eingeschränkt", no: "nicht stufenlos", unbekannt: "unbekannt" },
+    notfallLegende: { notaufnahme: "Notaufnahme", liegend: "Liegendanfahrt", aed: "Defibrillator (AED)", schranke: "Schranke (Rettungsdienst)" },
+    entrance: { main: "Haupteingang", secondary: "Nebeneingang", service: "Personal-/Lieferzugang", yes: "Eingang",
+                staircase: "Treppenhaus", garage: "Garage", home: "Wohnungseingang", exit: "Ausgang", emergency: "Notausgang" },
+    wheelchair: { yes: "ja – stufenlos", limited: "eingeschränkt", no: "nein – nur über Stufen" },
+    highway: { footway: "Fußweg", path: "Weg", steps: "Treppe", service: "Zufahrt / Erschließung", pedestrian: "Fußgängerbereich",
+               residential: "Wohnstraße", living_street: "Verkehrsberuhigter Bereich", cycleway: "Radweg", unclassified: "Straße",
+               tertiary: "Straße", secondary: "Hauptstraße", primary: "Hauptstraße", track: "Wirtschaftsweg" },
+    surface: { asphalt: "Asphalt", paving_stones: "Pflaster", concrete: "Beton", sett: "Kopfsteinpflaster", gravel: "Schotter",
+               fine_gravel: "Feinkies", compacted: "wassergebundene Decke", grass: "Rasen", ground: "Erde", paved: "befestigt",
+               unpaved: "unbefestigt", wood: "Holz", metal: "Metall" },
+    door: { hinged: "Drehflügeltür", automatic: "automatische Tür", double: "zweiflügelige Tür", revolving: "Drehtür",
+            sliding: "Schiebetür", loadingdock: "Laderampe", no: "keine Tür" },
+    access: { yes: "öffentlich", private: "privat", customers: "Besucher/Kunden", permissive: "geduldet", delivery: "Lieferverkehr",
+              destination: "Anlieger", no: "kein Zugang", unknown: "unbekannt" },
+    parking: { surface: "ebenerdig", "multi-storey": "Parkhaus", underground: "Tiefgarage", rooftop: "Dachparkplatz" },
+    yesno: { yes: "ja", no: "nein" },
+    fee: { yes: "kostenpflichtig", no: "kostenlos" },
+    emergency: { yes: "Notfallversorgung", landing_site: "Hubschrauberlandeplatz" },
+    quelle: { OSM: "OpenStreetMap", Ortskenntnis: "Eigene Ortskenntnis", Mapillary: "Mapillary (Straßenbild)",
+              Panoramax: "Panoramax (Straßenbild)", DOP20: "Luftbild DOP20 (LGL)", Lageplan: "Lageplan Universität/Klinikum" },
+    konfidenz: {}
+  },
+  en: {
+    nutzung: { "Krankenhaus": "Hospital", "Forschung und Lehre": "Research and teaching",
+               "Verwaltung und Dienstleistung": "Administration and services", "Wohnen": "Residential",
+               "Parken": "Parking", "Technik und Versorgung": "Technical and utilities", "Nebengebäude": "Ancillary buildings" },
+    gruen: { "Wald": "Forest", "Park / Garten": "Park / garden", "Wiese / Rasen": "Meadow / lawn" },
+    notfall: { "Notaufnahme (Fußgänger)": "Emergency department (walk-in)",
+               "Liegendanfahrt (Rettungsdienst)": "Ambulance entrance",
+               "Defibrillator (AED)": "Defibrillator (AED)",
+               "Schranke (Rettungsdienst frei)": "Barrier (emergency access)" },
+    wegklasse: { k1: "0–3 % (flat)", k2: "3–6 % (moderate)", k3: "6–10 % (steep)", k4: "> 10 % (very steep)",
+                 treppe: "Stairs", na: "no data (bridge/tunnel)" },
+    wegkurz: { k1: "flat", k2: "moderate", k3: "steep", k4: "very steep" },
+    ring: { yes: "step-free", limited: "limited", no: "not step-free", unbekannt: "unknown" },
+    notfallLegende: { notaufnahme: "Emergency department", liegend: "Ambulance entrance", aed: "Defibrillator (AED)", schranke: "Barrier (emergency access)" },
+    entrance: { main: "Main entrance", secondary: "Side entrance", service: "Staff/delivery entrance", yes: "Entrance",
+                staircase: "Stairwell", garage: "Garage", home: "Residential entrance", exit: "Exit", emergency: "Emergency exit" },
+    wheelchair: { yes: "yes – step-free", limited: "limited", no: "no – steps only" },
+    highway: { footway: "Footpath", path: "Path", steps: "Stairs", service: "Service road", pedestrian: "Pedestrian area",
+               residential: "Residential street", living_street: "Living street", cycleway: "Cycle path", unclassified: "Road",
+               tertiary: "Road", secondary: "Main road", primary: "Main road", track: "Track" },
+    surface: { asphalt: "Asphalt", paving_stones: "Paving stones", concrete: "Concrete", sett: "Cobblestones", gravel: "Gravel",
+               fine_gravel: "Fine gravel", compacted: "Compacted", grass: "Grass", ground: "Ground", paved: "Paved",
+               unpaved: "Unpaved", wood: "Wood", metal: "Metal" },
+    door: { hinged: "Hinged door", automatic: "Automatic door", double: "Double door", revolving: "Revolving door",
+            sliding: "Sliding door", loadingdock: "Loading dock", no: "No door" },
+    access: { yes: "Public", private: "Private", customers: "Visitors/customers", permissive: "Permissive", delivery: "Deliveries",
+              destination: "Access only", no: "No access", unknown: "Unknown" },
+    parking: { surface: "Surface", "multi-storey": "Multi-storey", underground: "Underground", rooftop: "Rooftop" },
+    yesno: { yes: "yes", no: "no" },
+    fee: { yes: "Paid", no: "Free" },
+    emergency: { yes: "Emergency care", landing_site: "Helicopter landing site" },
+    quelle: { OSM: "OpenStreetMap", Ortskenntnis: "Own local knowledge", Mapillary: "Mapillary (street-level imagery)",
+              Panoramax: "Panoramax (street-level imagery)", DOP20: "Aerial image DOP20 (LGL)", Lageplan: "University/hospital site plan" },
+    konfidenz: { hoch: "high", mittel: "medium", niedrig: "low" }
+  }
+};
+const v = (gruppe) => (wert) => (V[SPRACHE][gruppe] && V[SPRACHE][gruppe][wert]) || wert;
+
+// =====================================================================
+// 2. Colours & classes (identical to the print maps)
+// =====================================================================
+const FARBEN_NUTZUNG = {
+  "Krankenhaus": "#D7263D", "Forschung und Lehre": "#1F78B4", "Verwaltung und Dienstleistung": "#8E5EA2",
+  "Wohnen": "#F4A261", "Parken": "#7F7F7F", "Technik und Versorgung": "#B8860B", "Nebengebäude": "#D0D0D0"
+};
+const FARBEN_GRUEN = { "Wald": "#2E7D32", "Park / Garten": "#66BB6A", "Wiese / Rasen": "#C5E1A5" };
+const FARBEN_WEG = { k1: "#1A9850", k2: "#F2C200", k3: "#FC8D59", k4: "#D73027", treppe: "#6A3D9A", na: "#9E9E9E" };
+const FARBEN_RING = { yes: "#1A9850", limited: "#FC8D59", no: "#D73027", unbekannt: "#FFFFFF" };
+
+// =====================================================================
+// 3. Helpers
+// =====================================================================
+const leer = (x) => x === null || x === undefined || x === "" || x === "NULL";
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function datum(x) {
+  const m = String(x).match(/^(\d{4})[-\/](\d{2})[-\/](\d{2})/);
+  if (!m) return x;
+  return SPRACHE === "de" ? `${m[3]}.${m[2]}.${m[1]}` : `${m[1]}-${m[2]}-${m[3]}`;
+}
+const zahl = (x) => (SPRACHE === "de" ? String(x).replace(".", ",") : String(x));
+
+// Popup content is built when the popup opens -> always in the current language
+function popup(titel, felder, p) {
+  const zeilen = felder
+    .filter(([, key]) => !leer(p[key]))
+    .map(([label, key, fmt]) => `<tr><td>${esc(t(label))}</td><td>${esc(fmt ? fmt(p[key]) : p[key])}</td></tr>`)
+    .join("");
+  return `<div class="popup"><h3>${esc(titel)}</h3>${zeilen ? `<table>${zeilen}</table>` : ""}</div>`;
+}
+function gruenKlasse(p) {
+  if (p.landuse === "forest" || p.natural === "wood") return "Wald";
+  if (p.leisure === "park" || p.leisure === "garden") return "Park / Garten";
+  return "Wiese / Rasen";
+}
+function wegKlasse(p) {
+  if (p.highway === "steps") return "treppe";
+  const g = parseFloat(p.gradient_pct);
+  if (isNaN(g)) return "na";
+  if (g <= 3) return "k1";
+  if (g <= 6) return "k2";
+  if (g <= 10) return "k3";
+  return "k4";
+}
+const icon = (cls, txt, groesse) => L.divIcon({
+  className: "", html: `<div class="sym ${cls}">${txt || ""}</div>`, iconSize: groesse, iconAnchor: [groesse[0] / 2, groesse[1] / 2]
+});
+const SYMBOLE_NOTFALL = {
+  "Notaufnahme (Fußgänger)": icon("sym-notaufnahme", "+", [22, 22]),
+  "Liegendanfahrt (Rettungsdienst)": icon("sym-liegend", "", [18, 16]),
+  "Defibrillator (AED)": icon("sym-aed", "♥", [18, 18]),
+  "Schranke (Rettungsdienst frei)": icon("sym-schranke", "", [8, 8])
+};
+
+// =====================================================================
+// 4. Map, basemaps, panes
+// =====================================================================
+const map = L.map("map", { zoomControl: false, minZoom: 12, maxZoom: 19 });
+map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
+
+const osmUrl = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+const hgGrau = L.tileLayer(osmUrl, { maxZoom: 19, className: "kacheln-grau" });
+const hgFarbe = L.tileLayer(osmUrl, { maxZoom: 19 });
+hgGrau.addTo(map);
+
+[["flaechen", 410], ["gebaeude", 420], ["wegHalo", 430], ["wege", 435], ["grenze", 440], ["punkte", 620]]
+  .forEach(([name, z]) => { map.createPane(name).style.zIndex = z; });
+
+// =====================================================================
+// 5. Controls (re-rendered on language change)
+// =====================================================================
+function panel(position, klasse) {
+  const c = L.control({ position });
+  c.onAdd = () => {
+    const d = L.DomUtil.create("div", klasse);
+    L.DomEvent.disableClickPropagation(d);
+    L.DomEvent.disableScrollPropagation(d);
+    c.el = d;
+    return d;
+  };
+  return c;
+}
+
+const titel = panel("topleft", "panel titel");
+titel.addTo(map);
+function renderTitel() {
+  const offen = titel.el.querySelector("details")?.open || false;
+  titel.el.innerHTML = `
+    <h1>Campus Morgenstelle–Schnarrenberg</h1>
+    <div class="unterzeile">${t("unterzeile1")}<br>${t("unterzeile2")}</div>
+    <details ${offen ? "open" : ""}><summary>${t("ueber")}</summary>${t("ueberText")}</details>`;
+}
+
+const zoom = L.control.zoom({ position: "topleft" }).addTo(map);
+L.control.scale({ position: "bottomleft", imperial: false }).addTo(map);
+
+const sprachwahl = panel("topright", "panel sprache");
+sprachwahl.addTo(map);
+function renderSprachwahl() {
+  sprachwahl.el.innerHTML = ["de", "en"].map((s) =>
+    `<button data-s="${s}" class="${s === SPRACHE ? "aktiv" : ""}" aria-pressed="${s === SPRACHE}">${s.toUpperCase()}</button>`
+  ).join("");
+  sprachwahl.el.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => setzeSprache(b.dataset.s)));
+}
+
+const legende = panel("bottomright", "panel legende");
+legende.addTo(map);
+function renderLegende() {
+  const vorher = legende.el.querySelector("details");
+  const offen = vorher ? vorher.open : (window.innerWidth > 700 && window.innerHeight > 750);
+  const box = (farbe, label) => `<div class="zeile"><span class="sym-box" style="background:${farbe}"></span>${label}</div>`;
+  const linie = (k) => `<div class="zeile"><span class="sym-linie" style="border-top-color:${FARBEN_WEG[k]};${k === "treppe" ? "border-top-style:dashed;" : ""}"></span>${v("wegklasse")(k)}</div>`;
+  const nl = V[SPRACHE].notfallLegende;
+  legende.el.innerHTML = `
+    <details ${offen ? "open" : ""}>
+      <summary>${t("legende")}</summary>
+      <h4>${t("hWege")}</h4>
+      ${["treppe", "k1", "k2", "k3", "k4"].map(linie).join("")}
+      <h4>${t("hEingang")}</h4>
+      ${Object.entries(FARBEN_RING).map(([k, f]) => `<div class="zeile"><span class="sym-kreis" style="border-color:${f}"></span>${v("ring")(k)}</div>`).join("")}
+      <div class="zeile"><span class="sym-punkt"></span>${t("sonstigeEingaenge")}</div>
+      <h4>${t("hNotfall")}</h4>
+      <div class="zeile"><div class="sym sym-notaufnahme">+</div>${nl.notaufnahme}</div>
+      <div class="zeile"><div class="sym sym-liegend"></div>${nl.liegend}</div>
+      <div class="zeile"><div class="sym sym-aed">♥</div>${nl.aed}</div>
+      <div class="zeile"><div class="sym sym-schranke" style="margin:0 7px"></div>${nl.schranke}</div>
+      <h4>${t("hNutzung")}</h4>
+      ${Object.entries(FARBEN_NUTZUNG).map(([k, f]) => box(f, v("nutzung")(k))).join("")}
+      <h4>${t("hSonstiges")}</h4>
+      <div class="zeile"><div class="sym sym-bus">H</div>${t("bushaltestelle")}</div>
+      ${box("#B0BEC5", t("parkplatz"))}
+      ${Object.entries(FARBEN_GRUEN).map(([k, f]) => box(f, v("gruen")(k))).join("")}
+      <div class="zeile"><span class="sym-box" style="background:transparent;border:2px solid #222"></span>${t("untersuchungsgebiet")}</div>
+    </details>`;
+}
+
+// Layer control is rebuilt so that the layer names switch language
+let ebenenSteuerung = null;
+const GELADEN = []; // [key, layer] in display order
+function renderEbenenSteuerung() {
+  if (!GELADEN.length) return;
+  if (ebenenSteuerung) ebenenSteuerung.remove();
+  const overlays = {};
+  GELADEN.forEach(([key, layer]) => { overlays[t("ebene_" + key)] = layer; });
+  const basis = {}; basis[t("hgGrau")] = hgGrau; basis[t("hgFarbe")] = hgFarbe;
+  // Always collapsed to the layer icon: opens on hover (desktop) or tap (mobile)
+  ebenenSteuerung = L.control.layers(basis, overlays, { position: "topright", collapsed: true }).addTo(map);
+}
+
+// Attribution in the current language
+let aktuelleAttr = [];
+function renderAttribution() {
+  aktuelleAttr.forEach((a) => map.attributionControl.removeAttribution(a));
+  aktuelleAttr = [t("osmAttr"), t("lglAttr")];
+  aktuelleAttr.forEach((a) => map.attributionControl.addAttribution(a));
+}
+
+function renderZoomTitel() {
+  const c = zoom.getContainer();
+  c.querySelector(".leaflet-control-zoom-in").title = t("vergroessern");
+  c.querySelector(".leaflet-control-zoom-out").title = t("verkleinern");
+}
+
+function setzeSprache(s) {
+  SPRACHE = s;
+  try { localStorage.setItem("campuskarte_sprache", s); } catch (e) { /* storage not available */ }
+  // Update ?lang= in the address bar (not allowed in sandboxed previews – then simply skipped)
+  try {
+    const url = new URL(location.href);
+    url.searchParams.set("lang", s);
+    history.replaceState(null, "", url);
+  } catch (e) { /* ignore */ }
+  document.documentElement.lang = s;
+  document.title = t("seitentitel");
+  map.closePopup();
+  renderTitel(); renderSprachwahl(); renderLegende(); renderEbenenSteuerung(); renderAttribution(); renderZoomTitel();
+}
+
+// =====================================================================
+// 6. Layers
+// =====================================================================
+const EBENEN = {
+  study_area: (gj) => L.geoJSON(gj, { pane: "grenze", interactive: false, style: { color: "#222", weight: 2.5, fill: false } }),
+
+  green_areas: (gj) => L.geoJSON(gj, {
+    pane: "flaechen", interactive: false,
+    style: (f) => ({ stroke: false, fillColor: FARBEN_GRUEN[gruenKlasse(f.properties)], fillOpacity: 0.4 })
+  }),
+
+  parking: (gj) => L.geoJSON(gj, {
+    pane: "flaechen",
+    style: { color: "#1F4E79", weight: 1, fillColor: "#B0BEC5", fillOpacity: 0.7 },
+    onEachFeature: (f, l) => l.bindPopup(() => popup(t("parkplatz"), [
+      ["name", "name"], ["art", "parking", v("parking")], ["stellplaetze", "capacity"],
+      ["barrierefrei", "capacity_disabled"], ["zugang", "access", v("access")], ["gebuehr", "fee", v("fee")]
+    ], f.properties))
+  }),
+
+  emergency_areas: (gj) => L.geoJSON(gj, {
+    pane: "flaechen",
+    style: { color: "#D7263D", weight: 1.5, dashArray: "4 3", fillColor: "#D7263D", fillOpacity: 0.12 },
+    onEachFeature: (f, l) => l.bindPopup(() => popup(
+      leer(f.properties.emergency) ? t("notfallbereich") : v("emergency")(f.properties.emergency), [
+      ["name", "name"], ["fachgebiet", "healthcare_speciality"], ["betreiber", "operator"]
+    ], f.properties))
+  }),
+
+  buildings: (gj) => L.geoJSON(gj, {
+    pane: "gebaeude",
+    style: (f) => ({ color: "#333", weight: 0.5, fillColor: FARBEN_NUTZUNG[f.properties.nutzungsgruppe] || "#BDBDBD", fillOpacity: 0.85 }),
+    onEachFeature: (f, l) => {
+      const p = f.properties;
+      l.bindPopup(() => popup(p.name || (p.nutzungsgruppe ? v("nutzung")(p.nutzungsgruppe) : t("gebaeude")), [
+        ["nutzung", "nutzungsgruppe", v("nutzung")], ["funktion", "funktion"], ["geschosse", "anzahlgs"], ["lage", "lagebeztxt"]
+      ], p));
+      l.on("mouseover", () => l.setStyle({ weight: 2, color: "#000" }));
+      l.on("mouseout", () => l.setStyle({ weight: 0.5, color: "#333" }));
+    }
+  }),
+
+  paths_campus: (gj) => {
+    const halo = L.geoJSON(gj, { pane: "wegHalo", interactive: false, style: { color: "#fff", weight: 6, opacity: 0.8 } });
+    const wege = L.geoJSON(gj, {
+      pane: "wege",
+      style: (f) => {
+        const k = wegKlasse(f.properties);
+        return { color: FARBEN_WEG[k], weight: k === "na" ? 2 : 3.5, dashArray: k === "treppe" ? "5 4" : null, lineCap: "butt" };
+      },
+      onEachFeature: (f, l) => {
+        const p = f.properties;
+        const k = wegKlasse(p);
+        l.bindPopup(() => popup(p.name || (leer(p.highway) ? t("weg") : v("highway")(p.highway)), [
+          ["wegtyp", "highway", v("highway")],
+          ["steigung", "gradient_pct", (x) => `${zahl(x)} %` + (V[SPRACHE].wegkurz[k] ? ` (${V[SPRACHE].wegkurz[k]})` : "")],
+          ["belag", "surface", v("surface")], ["beleuchtet", "lit", v("yesno")]
+        ], p));
+      }
+    });
+    return L.layerGroup([halo, wege]);
+  },
+
+  entrances: (gj) => L.geoJSON(gj, {
+    pane: "punkte",
+    // Emergency exits and emergency-department entrances are shown in the "Emergency" layer
+    filter: (f) => !["emergency", "exit"].includes(f.properties.entrance) && leer(f.properties.emergency_ward_entrance),
+    pointToLayer: (f, ll) => {
+      const p = f.properties;
+      if (p.entrance === "main") {
+        const ring = FARBEN_RING[p.wheelchair] || FARBEN_RING.unbekannt;
+        return L.circleMarker(ll, { pane: "punkte", radius: 6, fillColor: "#1F4E79", fillOpacity: 1, color: ring, weight: 3 });
+      }
+      return L.circleMarker(ll, { pane: "punkte", radius: 3, fillColor: "#9E9E9E", fillOpacity: 1, stroke: false });
+    },
+    onEachFeature: (f, l) => {
+      const p = f.properties;
+      l.bindPopup(() => popup(leer(p.entrance) ? t("eingang") : v("entrance")(p.entrance), [
+        ["eingangstyp", "entrance", v("entrance")], ["rollstuhl", "wheelchair", v("wheelchair")],
+        ["nutzung", "nutzungsgruppe", v("nutzung")], ["bezeichnung", "ref"], ["ebene", "level"], ["tuer", "door", v("door")],
+        ["quelle", "quelle", v("quelle")], ["stand", "quelle_datum", datum], ["verlaesslichkeit", "konfidenz", v("konfidenz")],
+        ["bemerkung", "bemerkung"]
+      ], p));
+    }
+  }),
+
+  emergency_points: (gj) => L.geoJSON(gj, {
+    pane: "punkte",
+    pointToLayer: (f, ll) => L.marker(ll, { pane: "punkte", icon: SYMBOLE_NOTFALL[f.properties.kategorie] || icon("sym-schranke", "", [8, 8]) }),
+    onEachFeature: (f, l) => {
+      const p = f.properties;
+      l.bindPopup(() => popup(leer(p.kategorie) ? t("notfall") : v("notfall")(p.kategorie), [
+        ["name", "name"], ["beschreibung", "description"], ["standort", "defibrillator_location"],
+        ["ebene", "level"], ["oeffnungszeiten", "opening_hours"]
+      ], p));
+    }
+  }),
+
+  bus_stops: (gj) => L.geoJSON(gj, {
+    pane: "punkte",
+    pointToLayer: (f, ll) => L.marker(ll, { pane: "punkte", icon: icon("sym-bus", "H", [20, 20]) }),
+    onEachFeature: (f, l) => {
+      const p = f.properties;
+      l.bindPopup(() => popup(p.name || t("bushaltestelle"), [
+        ["linien", "route_ref"], ["unterstand", "shelter", v("yesno")], ["sitzbank", "bench", v("yesno")],
+        ["rollstuhl", "wheelchair", v("wheelchair")]
+      ], p));
+    }
+  })
+};
+
+// Display order in the layer control
+const LISTE = ["study_area", "buildings", "paths_campus", "entrances", "emergency_points",
+               "emergency_areas", "bus_stops", "parking", "green_areas"];
+
+// Initial render (before the data arrives)
+setzeSprache(SPRACHE);
+
+Promise.allSettled(LISTE.map((datei) =>
+  fetch(`data/${datei}.geojson`).then((r) => { if (!r.ok) throw new Error(datei); return r.json(); })
+)).then((ergebnisse) => {
+  const fehlend = [];
+  let grenze = null;
+
+  ergebnisse.forEach((e, i) => {
+    const datei = LISTE[i];
+    if (e.status !== "fulfilled") { fehlend.push(datei); return; }
+    const layer = EBENEN[datei](e.value);
+    layer.addTo(map);
+    GELADEN.push([datei, layer]);
+    if (datei === "study_area") grenze = layer;
+  });
+
+  renderEbenenSteuerung();
+
+  if (grenze) map.fitBounds(grenze.getBounds(), { padding: [20, 20] });
+  else map.setView([48.536, 9.035], 15);
+
+  if (fehlend.length === LISTE.length) {
+    const el = document.getElementById("fehler");
+    el.innerHTML = t("fehler");
+    el.style.display = "block";
+  } else if (fehlend.length) {
+    console.warn("Not found / Nicht gefunden:", fehlend);
+  }
+});
+</script>
+</body>
+</html>

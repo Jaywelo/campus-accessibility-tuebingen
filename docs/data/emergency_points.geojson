@@ -1,0 +1,30 @@
+{
+"type": "FeatureCollection",
+"name": "emergency_points",
+"crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+"xy_coordinate_resolution": 1e-06,
+"features": [
+{"type":"Feature","properties":{"defibrillator_location":null,"level":null,"description":null,"name":null,"opening_hours":null,"kategorie":"Schranke (Rettungsdienst frei)"},"geometry":{"type":"Point","coordinates":[9.032922,48.538086]}},
+{"type":"Feature","properties":{"defibrillator_location":null,"level":null,"description":null,"name":null,"opening_hours":null,"kategorie":"Schranke (Rettungsdienst frei)"},"geometry":{"type":"Point","coordinates":[9.041721,48.530719]}},
+{"type":"Feature","properties":{"defibrillator_location":null,"level":null,"description":null,"name":null,"opening_hours":null,"kategorie":"Schranke (Rettungsdienst frei)"},"geometry":{"type":"Point","coordinates":[9.039273,48.531713]}},
+{"type":"Feature","properties":{"defibrillator_location":null,"level":null,"description":null,"name":null,"opening_hours":null,"kategorie":"Schranke (Rettungsdienst frei)"},"geometry":{"type":"Point","coordinates":[9.03529,48.531853]}},
+{"type":"Feature","properties":{"defibrillator_location":null,"level":null,"description":null,"name":null,"opening_hours":null,"kategorie":"Schranke (Rettungsdienst frei)"},"geometry":{"type":"Point","coordinates":[9.040687,48.530282]}},
+{"type":"Feature","properties":{"defibrillator_location":null,"level":null,"description":null,"name":null,"opening_hours":null,"kategorie":"Liegendanfahrt (Rettungsdienst)"},"geometry":{"type":"Point","coordinates":[9.040398,48.529761]}},
+{"type":"Feature","properties":{"defibrillator_location":null,"level":null,"description":null,"name":null,"opening_hours":"24/7","kategorie":"Notaufnahme (Fußgänger)"},"geometry":{"type":"Point","coordinates":[9.04039,48.529947]}},
+{"type":"Feature","properties":{"defibrillator_location":null,"level":null,"description":null,"name":null,"opening_hours":null,"kategorie":"Schranke (Rettungsdienst frei)"},"geometry":{"type":"Point","coordinates":[9.035119,48.534588]}},
+{"type":"Feature","properties":{"defibrillator_location":null,"level":null,"description":null,"name":null,"opening_hours":null,"kategorie":"Notaufnahme (Fußgänger)"},"geometry":{"type":"Point","coordinates":[9.035036,48.531565]}},
+{"type":"Feature","properties":{"defibrillator_location":null,"level":null,"description":null,"name":"Notfälle","opening_hours":null,"kategorie":"Notaufnahme (Fußgänger)"},"geometry":{"type":"Point","coordinates":[9.038213,48.531081]}},
+{"type":"Feature","properties":{"defibrillator_location":null,"level":null,"description":"Liegendeingang CRONA Kliniken","name":null,"opening_hours":null,"kategorie":"Liegendanfahrt (Rettungsdienst)"},"geometry":{"type":"Point","coordinates":[9.038112,48.531037]}},
+{"type":"Feature","properties":{"defibrillator_location":null,"level":null,"description":"Liegendeingang HNO und Augenklinik","name":null,"opening_hours":null,"kategorie":"Liegendanfahrt (Rettungsdienst)"},"geometry":{"type":"Point","coordinates":[9.035816,48.531699]}},
+{"type":"Feature","properties":{"defibrillator_location":null,"level":null,"description":null,"name":null,"opening_hours":null,"kategorie":"Schranke (Rettungsdienst frei)"},"geometry":{"type":"Point","coordinates":[9.042051,48.529007]}},
+{"type":"Feature","properties":{"defibrillator_location":null,"level":null,"description":null,"name":null,"opening_hours":null,"kategorie":"Schranke (Rettungsdienst frei)"},"geometry":{"type":"Point","coordinates":[9.040602,48.530442]}},
+{"type":"Feature","properties":{"defibrillator_location":null,"level":null,"description":null,"name":null,"opening_hours":null,"kategorie":"Schranke (Rettungsdienst frei)"},"geometry":{"type":"Point","coordinates":[9.039348,48.531709]}},
+{"type":"Feature","properties":{"defibrillator_location":null,"level":"3","description":null,"name":null,"opening_hours":null,"kategorie":"Defibrillator (AED)"},"geometry":{"type":"Point","coordinates":[9.037401,48.536687]}},
+{"type":"Feature","properties":{"defibrillator_location":"Hörsaalzentrum Ausgang zur Mensa, neben Hausmeister an der Wand","level":null,"description":null,"name":null,"opening_hours":null,"kategorie":"Defibrillator (AED)"},"geometry":{"type":"Point","coordinates":[9.035975,48.536386]}},
+{"type":"Feature","properties":{"defibrillator_location":"Eingang GUZ, links an der Wand","level":null,"description":null,"name":null,"opening_hours":null,"kategorie":"Defibrillator (AED)"},"geometry":{"type":"Point","coordinates":[9.037213,48.535617]}},
+{"type":"Feature","properties":{"defibrillator_location":"Direkt im Foyer","level":null,"description":null,"name":null,"opening_hours":null,"kategorie":"Defibrillator (AED)"},"geometry":{"type":"Point","coordinates":[9.040055,48.530653]}},
+{"type":"Feature","properties":{"defibrillator_location":"Forschungsgebäude M3, direkt nach dem oberen Haupteingang an der Säule vor dem Aufzug.","level":null,"description":null,"name":null,"opening_hours":null,"kategorie":"Defibrillator (AED)"},"geometry":{"type":"Point","coordinates":[9.043085,48.52931]}},
+{"type":"Feature","properties":{"defibrillator_location":"10. Stock, neben den Aufzügen","level":"10","description":null,"name":null,"opening_hours":"Mo-Th 07:30-20:00, Fr 07:30-18:00","kategorie":"Defibrillator (AED)"},"geometry":{"type":"Point","coordinates":[9.036729,48.531164]}},
+{"type":"Feature","properties":{"defibrillator_location":"3. Stock, Flur, vor Zimmer 226","level":"3","description":null,"name":null,"opening_hours":"Mo-Th 07:30-20:00, Fr 07:30-18:00","kategorie":"Defibrillator (AED)"},"geometry":{"type":"Point","coordinates":[9.036429,48.531404]}}
+]
+}

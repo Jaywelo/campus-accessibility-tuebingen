@@ -1,0 +1,16 @@
+{
+"type": "FeatureCollection",
+"name": "bus_stops",
+"crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+"xy_coordinate_resolution": 1e-06,
+"features": [
+{"type":"Feature","properties":{"wheelchair":"yes","shelter":"yes","route_ref":"5;13;14;18;19;X15;N93","name":"Tübingen Uni-Kliniken Berg","bench":"yes"},"geometry":{"type":"Point","coordinates":[9.037774,48.532168]}},
+{"type":"Feature","properties":{"wheelchair":"yes","shelter":"yes","route_ref":"5;13;14;18;19;X15;N94","name":"Tübingen Uni-Kliniken Berg","bench":"yes"},"geometry":{"type":"Point","coordinates":[9.038566,48.532373]}},
+{"type":"Feature","properties":{"wheelchair":"yes","shelter":"yes","route_ref":"5;18;N94","name":"Tübingen BG Unfallklinik","bench":"yes"},"geometry":{"type":"Point","coordinates":[9.03629,48.534234]}},
+{"type":"Feature","properties":{"wheelchair":"yes","shelter":"yes","route_ref":"5;13;18;19;X15;N93","name":"Tübingen BG Unfallklinik","bench":"yes"},"geometry":{"type":"Point","coordinates":[9.035643,48.534492]}},
+{"type":"Feature","properties":{"wheelchair":null,"shelter":"no","route_ref":"5;18;N94","name":"Tübingen Auf der Morgenstelle","bench":"no"},"geometry":{"type":"Point","coordinates":[9.032553,48.537591]}},
+{"type":"Feature","properties":{"wheelchair":"yes","shelter":"no","route_ref":"5;18;N93","name":"Tübingen Auf der Morgenstelle","bench":"no"},"geometry":{"type":"Point","coordinates":[9.031006,48.537728]}},
+{"type":"Feature","properties":{"wheelchair":"yes","shelter":"no","route_ref":"14","name":"Tübingen BG Unfallklinik","bench":"no"},"geometry":{"type":"Point","coordinates":[9.035946,48.534241]}},
+{"type":"Feature","properties":{"wheelchair":"yes","shelter":"no","route_ref":"Ausstieg","name":"Tübingen BG Unfallklinik","bench":"no"},"geometry":{"type":"Point","coordinates":[9.036122,48.534481]}}
+]
+}
