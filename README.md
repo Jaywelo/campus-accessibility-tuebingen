@@ -7,7 +7,7 @@ GIS portfolio project by **James K. Awelia**: Geo-engineer · GIS Analyst
 ![3D flight over the campus with path gradients](docs/images/preview.gif)
 
 **[▶ Open the interactive web map](https://jaywelo.github.io/campus-accessibility-tuebingen/)** (German / English) ·
-**[🎬 Videos](https://github.com/Jaywelo/campus-accessibility-tuebingen/releases)** (60 s, German and English, 16:9 and 9:16)
+**[🎬 Videos](https://github.com/Jaywelo/campus-accessibility-tuebingen/releases)** (60 s, German and English, 16:9)
 
 ---
 
@@ -35,7 +35,7 @@ Outputs:
 - **Interactive web map** (Leaflet, German/English): path gradients, entrance accessibility, emergency points, building use
 - **Two A3 print maps** (German, [PDF](maps/)): building use · accessibility & emergency
 - **3D campus model**: LoD2 buildings on the DGM1 terrain model, with path gradients draped on the terrain
-- **Video**: 60 s, in German and English, landscape and portrait
+- **Video**: 60 s, in German and English
 
 | Accessibility & emergency map (A3) | 3D model with building names |
 |---|---|
