@@ -6,7 +6,11 @@ GIS portfolio project by **James K. Awelia**: Geo-engineer · GIS Analyst
 
 ![3D flight over the campus with path gradients](docs/images/preview.gif)
 
-**[▶ Open the interactive web map](https://jaywelo.github.io/campus-accessibility-tuebingen/)** (German / English) ·
+**[▶ Open the interactive web map](https://jaywelo.github.io/campus-accessibility-tuebingen/)** (German / English)
+
+**🎬 Project video (English, 60 s):**
+https://github.com/user-attachments/assets/683f68ba-178b-48f8-962f-86911deec453
+
 **[🎬 Videos](https://github.com/Jaywelo/campus-accessibility-tuebingen/releases)** (60 s, German and English, 16:9)
 
 ---
